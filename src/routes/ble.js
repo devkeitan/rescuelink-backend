@@ -3,6 +3,8 @@ const supabase = require ('../config/supabase')
 const authMiddleware = require('../middleware/auth');
 const router = express.Router();
 
+const { getIO } = require('../socketInstance');
+
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { device_id, latitude, longitude, timestamp } = req.body;
@@ -38,6 +40,17 @@ router.post('/', authMiddleware, async (req, res) => {
       .single();
 
     if (userError) throw userError;
+
+        const io = getIO();
+    io.emit("ble:new", {
+      id: bleDataRows.id,
+      device_id: bleDataRows.device_id,
+      latitude: bleDataRows.latitude,
+      longitude: bleDataRows.longitude,
+      timestamp: bleDataRows.timestamp,
+      status: bleDataRows.status,
+      user,
+    });
 
     res.status(201).json({
       message: 'BLE location created',
@@ -180,6 +193,10 @@ router.patch('/:id/status', authMiddleware, async (req, res) => {
     if (!data) {
       return res.status(404).json({ message: 'BLE record not found' });
     }
+
+    const io = getIO();
+io.emit("ble:update", data);
+
       if (status === 'resolved' || status === 'cancelled') {
 
       // First get all active vehicle assignments for this BLE incident

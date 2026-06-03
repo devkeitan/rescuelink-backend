@@ -323,8 +323,9 @@ router.post('/', async (req, res) => {
     if (error) throw error;
 
     const io = getIO();
-    io.to('admin').to('responder').emit("crash:new", data);
-    io.to(`user_${data.user_id}`).emit("crash:new", data);
+
+io.emit("crash:new", data);
+
 
     await logAction({
   userId:     data.user_id,
